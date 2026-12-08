@@ -30,6 +30,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ShipmentServiceImpl implements ShipmentService {
@@ -47,6 +48,7 @@ public class ShipmentServiceImpl implements ShipmentService {
 	private WareHouseRepository wareHouseRepository;
 
 	@Override
+	@Transactional
 	public ResponseEntity<ResponseStructure<Shipment>> saveShipment(Shipment shipment) {
 		
 		if (shipment.getCustomer() == null || shipment.getCustomer().getCustomerId() == null) {
@@ -82,8 +84,8 @@ public class ShipmentServiceImpl implements ShipmentService {
 			throw new RuntimeException("Delivery Agent not found");
 		}
 		
-		if (!agent.get().getAvailablityStatus()) {
-			throw new RuntimeException("Delivery Agent is unavailable");
+		if (!Boolean.TRUE.equals(agent.get().getAvailablityStatus())) {
+		    throw new RuntimeException("Delivery Agent is unavailable");
 		}
 		
 		agent.get().setAvailablityStatus(false);
@@ -95,7 +97,7 @@ public class ShipmentServiceImpl implements ShipmentService {
 		Optional<Customer> customer = customerRepository.findById(shipment.getCustomer().getCustomerId());
 		
 		if (!customer.isPresent()) {
-			throw new RuntimeException("Customer noty found");
+			throw new RuntimeException("Customer not found");
 		}
 		
 		Optional<WareHouse> wareHouse = wareHouseRepository.findById(shipment.getWareHouse().getWareHouseId());
@@ -119,11 +121,11 @@ public class ShipmentServiceImpl implements ShipmentService {
 		
 		ResponseStructure<Shipment> response = new ResponseStructure<Shipment>();
 		
-		response.setStatusCode(HttpStatus.OK.value());
+		response.setStatusCode(HttpStatus.CREATED.value());
 		response.setMessage("Shipment created successfully");
 		response.setData(savedShipment);
 		
-		return new ResponseEntity<>(response, HttpStatus.OK);
+		return new ResponseEntity<>(response, HttpStatus.CREATED);
 	}
 
 	private double calculatePrice(Double weight, Boolean fragile) {
@@ -411,7 +413,7 @@ public class ShipmentServiceImpl implements ShipmentService {
 		
 		if (!page.isEmpty()) {
 			response.setStatusCode(HttpStatus.OK.value());
-			response.setMessage("SHipment retrieved successfully");
+			response.setMessage("Shipment retrieved successfully");
 			response.setData(page);
 			
 			return new ResponseEntity<>(response, HttpStatus.OK);

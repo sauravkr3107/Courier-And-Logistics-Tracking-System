@@ -2,6 +2,8 @@ package org.courier.logisticstrackingsystem.entity;
 
 import java.math.BigDecimal;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -30,7 +32,8 @@ public class PackageEntity {
 	private Boolean fragile;
 	private BigDecimal dimensions;
 	
-	@JoinColumn
+	@JsonIgnore
+	@JoinColumn(name = "shipmentId", nullable = false, unique = true)
 	@OneToOne
 	private Shipment shipment;
 }

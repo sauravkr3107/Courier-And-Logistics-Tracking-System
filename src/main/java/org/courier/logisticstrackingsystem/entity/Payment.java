@@ -2,6 +2,8 @@ package org.courier.logisticstrackingsystem.entity;
 
 import java.time.LocalDateTime;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -32,7 +34,8 @@ public class Payment {
 	private PaymentStatus paymentStatus;
 	private LocalDateTime paymentDateTime; 
 	
-	@JoinColumn
+	@JsonIgnore
+	@JoinColumn(name = "shipmentId", nullable = false, unique = true)
 	@OneToOne
 	private Shipment shipment;
 }

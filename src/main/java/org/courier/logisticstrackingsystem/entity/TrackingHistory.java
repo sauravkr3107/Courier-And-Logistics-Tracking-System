@@ -1,5 +1,7 @@
 package org.courier.logisticstrackingsystem.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -28,7 +30,8 @@ public class TrackingHistory {
 	@Enumerated(EnumType.STRING)
 	private TrackingHistoryStatus trackingHistoryStatus;
 	
-	@JoinColumn
+	@JsonIgnore
+	@JoinColumn(name = "shipmentId", nullable = false, unique = true)
 	@ManyToOne
 	private Shipment shipment;
 }
