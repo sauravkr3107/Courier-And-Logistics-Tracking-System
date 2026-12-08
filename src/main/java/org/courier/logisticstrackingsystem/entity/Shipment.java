@@ -2,7 +2,6 @@ package org.courier.logisticstrackingsystem.entity;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 import org.hibernate.annotations.CreationTimestamp;
@@ -49,23 +48,20 @@ public class Shipment {
 	@ManyToOne
 	private Customer customer;
 	
-	@JsonIgnore
 	@OneToOne(mappedBy = "shipment", cascade = CascadeType.ALL)
 	private Payment payment;
 	
-	@JoinColumn(name = "shipmentId", nullable = false)
+	@JoinColumn(name = "deliveryAgentId", nullable = false)
 	@ManyToOne
 	private DeliveryAgent deliveryAgent;
 	
-	@JsonIgnore
 	@OneToOne(mappedBy = "shipment", cascade = CascadeType.ALL)
 	private PackageEntity packageEntity;
 	
-	@JoinColumn(name = "shipmentId", nullable = false)
+	@JoinColumn(name = "wareHouseId", nullable = false)
 	@ManyToOne
 	private WareHouse wareHouse;
 	
-	@JsonIgnore
 	@OneToMany(mappedBy = "shipment", cascade = CascadeType.ALL)
-	private List<TrackingHistory> trackingHistories = new ArrayList<>();
+	private List<TrackingHistory> trackingHistories;
 }

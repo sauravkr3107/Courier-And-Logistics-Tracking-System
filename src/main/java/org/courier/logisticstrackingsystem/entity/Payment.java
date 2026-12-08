@@ -35,7 +35,7 @@ public class Payment {
 	private LocalDateTime paymentDateTime; 
 	
 	@JsonIgnore
-	@JoinColumn(name = "shipmentId", nullable = false, unique = true)
+	@JoinColumn(name = "shipmentId", nullable = false)
 	@OneToOne
 	private Shipment shipment;
 }
