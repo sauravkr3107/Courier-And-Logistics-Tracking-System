@@ -6,8 +6,6 @@ import java.util.List;
 
 import org.hibernate.annotations.CreationTimestamp;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -44,21 +42,23 @@ public class Shipment {
 	@Enumerated(EnumType.STRING)
 	private ShipmentStatus shipmentStatus;
 	
-	@JoinColumn(name = "customerId", nullable = false)
+	@JoinColumn
 	@ManyToOne
 	private Customer customer;
 	
-	@OneToOne(mappedBy = "shipment", cascade = CascadeType.ALL)
+	@JoinColumn
+	@OneToOne(cascade = CascadeType.ALL)
 	private Payment payment;
 	
-	@JoinColumn(name = "deliveryAgentId", nullable = false)
+	@JoinColumn
 	@ManyToOne
 	private DeliveryAgent deliveryAgent;
 	
-	@OneToOne(mappedBy = "shipment", cascade = CascadeType.ALL)
+	@JoinColumn
+	@OneToOne(cascade = CascadeType.ALL)
 	private PackageEntity packageEntity;
 	
-	@JoinColumn(name = "wareHouseId", nullable = false)
+	@JoinColumn
 	@ManyToOne
 	private WareHouse wareHouse;
 	

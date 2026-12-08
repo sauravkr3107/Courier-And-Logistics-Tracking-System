@@ -10,7 +10,6 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -33,7 +32,6 @@ public class PackageEntity {
 	private BigDecimal dimensions;
 	
 	@JsonIgnore
-	@JoinColumn(name = "shipmentId", nullable = false)
-	@OneToOne
+	@OneToOne(mappedBy = "packageEntity")
 	private Shipment shipment;
 }

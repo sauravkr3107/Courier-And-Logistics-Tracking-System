@@ -31,7 +31,7 @@ public class TrackingHistory {
 	private TrackingHistoryStatus trackingHistoryStatus;
 	
 	@JsonIgnore
-	@JoinColumn(name = "shipmentId", nullable = false)
+	@JoinColumn
 	@ManyToOne
 	private Shipment shipment;
 }

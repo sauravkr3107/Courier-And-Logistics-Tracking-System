@@ -10,7 +10,6 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -32,10 +31,9 @@ public class Payment {
 	private PaymentMethod paymentMethod;
 	@Enumerated(EnumType.STRING)
 	private PaymentStatus paymentStatus;
-	private LocalDateTime paymentDateTime; 
+	private LocalDateTime paymentDateTime;
 	
 	@JsonIgnore
-	@JoinColumn(name = "shipmentId", nullable = false)
-	@OneToOne
+	@OneToOne(mappedBy = "payment")
 	private Shipment shipment;
 }

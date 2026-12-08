@@ -33,6 +33,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@lombok.RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class ShipmentServiceImpl implements ShipmentService {
 	
 	@Autowired
