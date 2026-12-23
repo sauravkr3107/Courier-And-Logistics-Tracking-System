@@ -2,6 +2,8 @@ package org.courier.logisticstrackingsystem.entity;
 
 import java.time.LocalDateTime;
 
+import org.hibernate.annotations.CreationTimestamp;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.Entity;
@@ -31,6 +33,7 @@ public class Payment {
 	private PaymentMethod paymentMethod;
 	@Enumerated(EnumType.STRING)
 	private PaymentStatus paymentStatus;
+	@CreationTimestamp
 	private LocalDateTime paymentDateTime;
 	
 	@JsonIgnore

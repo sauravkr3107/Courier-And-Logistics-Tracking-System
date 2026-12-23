@@ -112,6 +112,8 @@ class CourierAndLogisticsTrackingSystemApplicationTests {
 				 "trackingHistories":[{"trackingHistoryStatus":"SHIPMENT_CREATED"},{"trackingHistoryStatus":"PICKED_UP"}]}
 				""", 201);
 		assertEquals(400, shipment.path("payment").path("amount").asInt());
+		JsonNode paymentTime = shipment.path("payment").path("paymentDateTime");
+		assertTrue(paymentTime.isString());
 		api("PUT", "/shipment/shipmentId/1/shipmentStatus/IN_TRANSIT", null, 200);
 		api("POST", "/shipment/shipmentId/1/deliveryAgentId/1", null, 200);
 		api("POST", "/shipment/shipmentId/1/wareHouseId/1", null, 200);
@@ -125,7 +127,8 @@ class CourierAndLogisticsTrackingSystemApplicationTests {
 		assertEquals("PICKED_UP", api("GET", "/trackingHistory/trackingNumber/TRK1", null, 200)
 				.path("trackingHistoryStatus").asString());
 		api("PATCH", "/payment/paymentId/1/paymentStatus/SUCCESS", null, 200);
-		checkReads("/payment", "/payment/paymentId/1");
+		checkReads("/payment");
+		assertEquals(paymentTime, api("GET", "/payment/paymentId/1", null, 200).path("paymentDateTime"));
 
 		api("DELETE", "/payment/paymentId/1", null, 409);
 		int id = payments.save(new Payment()).getPaymentId();
