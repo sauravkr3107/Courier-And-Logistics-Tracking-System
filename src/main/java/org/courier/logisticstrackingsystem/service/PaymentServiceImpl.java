@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.courier.logisticstrackingsystem.dto.ResponseStructure;
 import org.courier.logisticstrackingsystem.entity.Payment;
 import org.courier.logisticstrackingsystem.entity.PaymentStatus;
+import org.courier.logisticstrackingsystem.exceptions.ConflictException;
 import org.courier.logisticstrackingsystem.exceptions.IdNotFoundException;
 import org.courier.logisticstrackingsystem.exceptions.NoRecordAvailableException;
 import org.courier.logisticstrackingsystem.repository.PaymentRepository;
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PaymentServiceImpl implements PaymentService {
@@ -81,6 +83,7 @@ public class PaymentServiceImpl implements PaymentService {
 	}
 
 	@Override
+	@Transactional
 	public ResponseEntity<ResponseStructure<String>> deletePayment(Integer paymentId) {
 		
 		Optional<Payment> payment = paymentRepository.findById(paymentId);
@@ -88,6 +91,9 @@ public class PaymentServiceImpl implements PaymentService {
 		ResponseStructure<String> response = new ResponseStructure<String>();
 		
 		if (payment.isPresent()) {
+			if (payment.get().getShipment() != null) {
+				throw new ConflictException("Payment belongs to a shipment");
+			}
 			paymentRepository.delete(payment.get());
 			
 			response.setStatusCode(HttpStatus.OK.value());

@@ -2,10 +2,12 @@ package org.courier.logisticstrackingsystem.service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.courier.logisticstrackingsystem.dto.ResponseStructure;
 import org.courier.logisticstrackingsystem.entity.DeliveryAgent;
+import org.courier.logisticstrackingsystem.exceptions.ConflictException;
 import org.courier.logisticstrackingsystem.exceptions.ContactNotFoundException;
 import org.courier.logisticstrackingsystem.exceptions.IdNotFoundException;
 import org.courier.logisticstrackingsystem.exceptions.NoRecordAvailableException;
@@ -30,15 +32,15 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 	public ResponseEntity<ResponseStructure<DeliveryAgent>> saveDeliveryAgent(DeliveryAgent deliveryAgent) {
 		
 		if (deliveryAgentRepository.existsByDeliveryAgentPhone(deliveryAgent.getDeliveryAgentPhone())) {
-			throw new RuntimeException("Contact Number already exists");
+			throw new ConflictException("Contact Number already exists");
 		}
 		
-		if (!deliveryAgent.getDeliveryAgentPhone().matches("\\d{10}")) {
-			throw new RuntimeException("Contact Number must be exactly 10 digits");
+		if (deliveryAgent.getDeliveryAgentPhone() == null || !deliveryAgent.getDeliveryAgentPhone().matches("\\d{10}")) {
+			throw new IllegalArgumentException("Contact Number must be exactly 10 digits");
 		}
 		
 		if (deliveryAgentRepository.existsByVehicleNumber(deliveryAgent.getVehicleNumber())) {
-			throw new RuntimeException("Vehicle Number must be unique");
+			throw new ConflictException("Vehicle Number must be unique");
 		}
 		
 		DeliveryAgent saveDeliveryAgent = deliveryAgentRepository.save(deliveryAgent);
@@ -165,19 +167,21 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 					deliveryAgent.setDeliveryAgentName((String) value);
 					break;
 				case "deliveryAgentPhone":
-					if (deliveryAgentRepository.existsByDeliveryAgentPhone(deliveryAgent.getDeliveryAgentPhone())) {
-						throw new RuntimeException("Contact Number already exists");
+					if (!Objects.equals(deliveryAgent.getDeliveryAgentPhone(), value)
+							&& deliveryAgentRepository.existsByDeliveryAgentPhone((String) value)) {
+						throw new ConflictException("Contact Number already exists");
 					}
 					
-					if (!deliveryAgent.getDeliveryAgentPhone().matches("\\d{10}")) {
-						throw new RuntimeException("Contact Number must be exactly 10 digits");
+					if (!(value instanceof String phone) || !phone.matches("\\d{10}")) {
+						throw new IllegalArgumentException("Contact Number must be exactly 10 digits");
 					}
 					
 					deliveryAgent.setDeliveryAgentPhone((String) value);
 					break;
 				case "vehicleNumber":
-					if (deliveryAgentRepository.existsByVehicleNumber(deliveryAgent.getVehicleNumber())) {
-						throw new RuntimeException("Vehicle Number must be unique");
+					if (!Objects.equals(deliveryAgent.getVehicleNumber(), value)
+							&& deliveryAgentRepository.existsByVehicleNumber((String) value)) {
+						throw new ConflictException("Vehicle Number must be unique");
 					}
 					
 					deliveryAgent.setVehicleNumber((String) value);
@@ -214,7 +218,7 @@ public class DeliveryAgentServiceImpl implements DeliveryAgentService {
 		if (deliveryAgent.isPresent()) {
 			
 			if (shipmentRepository.existsByDeliveryAgentDeliveryAgentId(deliveryAgentId)) {
-				throw new IllegalArgumentException("Delivery Agent cannot be deleted because shipment is assigned");
+				throw new ConflictException("Delivery Agent cannot be deleted because shipment is assigned");
 			}
 			
 			deliveryAgentRepository.delete(deliveryAgent.get());

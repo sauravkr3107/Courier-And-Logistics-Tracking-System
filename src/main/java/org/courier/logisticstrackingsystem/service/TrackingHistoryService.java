@@ -4,7 +4,7 @@ import java.util.List;
 
 import org.courier.logisticstrackingsystem.dto.ResponseStructure;
 import org.courier.logisticstrackingsystem.entity.TrackingHistory;
-import org.courier.logisticstrackingsystem.entity.TrackingHistoryStatus;
+import org.courier.logisticstrackingsystem.entity.ShipmentStatus;
 import org.springframework.http.ResponseEntity;
 
 public interface TrackingHistoryService {
@@ -15,5 +15,5 @@ public interface TrackingHistoryService {
 	
 	public ResponseEntity<ResponseStructure<TrackingHistory>> getTrackingHistoryByTrackingNumber(String trackingNumber);
 	
-	public ResponseEntity<ResponseStructure<List<TrackingHistory>>> getTrackingHistoryByTrackingHistoryStatus(TrackingHistoryStatus trackingHistoryStatus);
+	public ResponseEntity<ResponseStructure<List<TrackingHistory>>> getTrackingHistoryByTrackingHistoryStatus(ShipmentStatus trackingHistoryStatus);
 }

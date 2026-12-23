@@ -2,10 +2,12 @@ package org.courier.logisticstrackingsystem.service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.courier.logisticstrackingsystem.dto.ResponseStructure;
 import org.courier.logisticstrackingsystem.entity.Customer;
+import org.courier.logisticstrackingsystem.exceptions.ConflictException;
 import org.courier.logisticstrackingsystem.exceptions.ContactNotFoundException;
 import org.courier.logisticstrackingsystem.exceptions.EmailNotFoundException;
 import org.courier.logisticstrackingsystem.exceptions.IdNotFoundException;
@@ -33,15 +35,15 @@ public class CustomerServiceImpl implements CustomerService {
 	public ResponseEntity<ResponseStructure<Customer>> saveCustomer(Customer customer) {
 		
 		if (customerRepository.existsByEmail(customer.getEmail())) {
-			throw new RuntimeException("Email already exists");
+			throw new ConflictException("Email already exists");
 		}
 		
 		if (customerRepository.existsByCustomerPhone(customer.getCustomerPhone())) {
-			throw new RuntimeException("Phone Number already exixts");
+			throw new ConflictException("Phone number already exists");
 		}
 		
-		if (!customer.getCustomerPhone().matches("\\d{10}")) {
-			throw new RuntimeException("Contact number must be exactly 10 digits");
+		if (customer.getCustomerPhone() == null || !customer.getCustomerPhone().matches("\\d{10}")) {
+			throw new IllegalArgumentException("Contact number must be exactly 10 digits");
 		}
 		
 		Customer saveCustomer = customerRepository.save(customer);
@@ -131,19 +133,19 @@ public class CustomerServiceImpl implements CustomerService {
 					customer.setCustomerName((String) value);
 					break;
 				case "email":
-					if (customerRepository.existsByEmail(customer.getEmail())) {
-						throw new RuntimeException("Email already exists");
+					if (!Objects.equals(customer.getEmail(), value) && customerRepository.existsByEmail((String) value)) {
+						throw new ConflictException("Email already exists");
 					}
 					
 					customer.setEmail((String) value);
 					break;
 				case "customerPhone":
-					if (customerRepository.existsByCustomerPhone(customer.getCustomerPhone())) {
-						throw new RuntimeException("Phone Number already exixts");
+					if (!Objects.equals(customer.getCustomerPhone(), value) && customerRepository.existsByCustomerPhone((String) value)) {
+						throw new ConflictException("Phone number already exists");
 					}
 					
-					if (!customer.getCustomerPhone().matches("\\d{10}")) {
-						throw new RuntimeException("Contact number must be exactly 10 digits");
+					if (!(value instanceof String phone) || !phone.matches("\\d{10}")) {
+						throw new IllegalArgumentException("Contact number must be exactly 10 digits");
 					}
 	
 					customer.setCustomerPhone((String) value);
@@ -176,8 +178,8 @@ public class CustomerServiceImpl implements CustomerService {
 		
 		if (customer.isPresent()) {
 			
-			if (!shipmentRepository.existsByCustomerCustomerId(customerId)) {
-				throw new IllegalArgumentException("Customer cannot be deleted because shipment does not exists");
+			if (shipmentRepository.existsByCustomerCustomerId(customerId)) {
+				throw new ConflictException("Customer cannot be deleted because a shipment is assigned");
 			}
 			
 			customerRepository.delete(customer.get());

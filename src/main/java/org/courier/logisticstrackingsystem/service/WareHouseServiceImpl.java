@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import org.courier.logisticstrackingsystem.dto.ResponseStructure;
 import org.courier.logisticstrackingsystem.entity.WareHouse;
+import org.courier.logisticstrackingsystem.exceptions.ConflictException;
 import org.courier.logisticstrackingsystem.exceptions.IdNotFoundException;
 import org.courier.logisticstrackingsystem.exceptions.NoLocationFoundException;
 import org.courier.logisticstrackingsystem.exceptions.NoRecordAvailableException;
@@ -28,11 +29,11 @@ public class WareHouseServiceImpl implements WareHouseService {
 	public ResponseEntity<ResponseStructure<WareHouse>> saveWareHouse(WareHouse wareHouse) {
 		
 		if (wareHouseRepository.existsByContactNumber(wareHouse.getContactNumber())) {
-			throw new RuntimeException("Contact Number already exists");
+			throw new ConflictException("Contact Number already exists");
 		}
 		
-		if (!wareHouse.getContactNumber().matches("\\d{10}")) {
-			throw new RuntimeException("Contact Number must be exactly 10 digits");
+		if (wareHouse.getContactNumber() == null || !wareHouse.getContactNumber().matches("\\d{10}")) {
+			throw new IllegalArgumentException("Contact Number must be exactly 10 digits");
 		}
 		
 		WareHouse SavedWareHouse = wareHouseRepository.save(wareHouse);
@@ -145,7 +146,7 @@ public class WareHouseServiceImpl implements WareHouseService {
 	public ResponseEntity<ResponseStructure<WareHouse>> updateWareHouse(WareHouse wareHouse) {
 		
 		if (wareHouse.getWareHouseId() == null) {
-			throw new RuntimeException("Id must be passed to update a record");
+			throw new IllegalArgumentException("Id must be passed to update a record");
 		}
 		
 		Optional<WareHouse> opt = wareHouseRepository.findById(wareHouse.getWareHouseId());
@@ -154,12 +155,12 @@ public class WareHouseServiceImpl implements WareHouseService {
 		
 		if (opt.isPresent()) {
 			
-			if (wareHouseRepository.existsByContactNumber(wareHouse.getContactNumber())) {
-				throw new RuntimeException("Contact Number already exists");
+			if (wareHouse.getContactNumber() == null || !wareHouse.getContactNumber().matches("\\d{10}")) {
+				throw new IllegalArgumentException("Contact number must be exactly 10 digits");
 			}
-			
-			if (!wareHouse.getContactNumber().matches("\\d{10}")) {
-				throw new RuntimeException("Contact number must be exactly 10 digits");
+			if (!wareHouse.getContactNumber().equals(opt.get().getContactNumber())
+					&& wareHouseRepository.existsByContactNumber(wareHouse.getContactNumber())) {
+				throw new ConflictException("Contact Number already exists");
 			}
 			
 			wareHouseRepository.save(wareHouse);
@@ -185,7 +186,7 @@ public class WareHouseServiceImpl implements WareHouseService {
 		if (wareHouse.isPresent()) {
 			
 			if (shipmentRepository.existsByWareHouseWareHouseId(wareHouseId)) {
-				throw new IllegalArgumentException("WareHouse cannot be deleted because shipment already exixts");
+				throw new ConflictException("Warehouse cannot be deleted because shipment already exists");
 			}
 			
 			wareHouseRepository.delete(wareHouse.get());

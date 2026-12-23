@@ -1,14 +1,20 @@
 package org.courier.logisticstrackingsystem.entity;
 
 public enum ShipmentStatus {
-	ORDER_PLACED,
+    ORDER_PLACED,
+    SHIPMENT_CREATED,
     PICKED_UP,
+    RECEIVED_AT_ORIGIN_HUB,
+    DEPARTED_FROM_ORIGIN_HUB,
     IN_TRANSIT,
     ARRIVED_AT_HUB,
+    ARRIVED_AT_DESTINATION_HUB,
     OUT_FOR_DELIVERY,
     DELIVERED,
     FAILED_DELIVERY,
+    DELIVERY_FAILED,
     RETURN_INITIATED,
     RETURNED,
+    RETURNED_TO_SENDER,
     CANCELLED
 }

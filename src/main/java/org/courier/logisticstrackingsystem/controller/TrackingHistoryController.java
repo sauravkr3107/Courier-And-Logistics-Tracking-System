@@ -4,7 +4,7 @@ import java.util.List;
 
 import org.courier.logisticstrackingsystem.dto.ResponseStructure;
 import org.courier.logisticstrackingsystem.entity.TrackingHistory;
-import org.courier.logisticstrackingsystem.entity.TrackingHistoryStatus;
+import org.courier.logisticstrackingsystem.entity.ShipmentStatus;
 import org.courier.logisticstrackingsystem.service.TrackingHistoryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -39,7 +39,7 @@ public class TrackingHistoryController {
 
 	@GetMapping("/trackingHistoryStatus/{trackingHistoryStatus}")
 	public ResponseEntity<ResponseStructure<List<TrackingHistory>>> getTrackingHistoryByTrackingHistoryStatus(
-			@PathVariable TrackingHistoryStatus trackingHistoryStatus) {
+			@PathVariable ShipmentStatus trackingHistoryStatus) {
 		return trackingHistoryService.getTrackingHistoryByTrackingHistoryStatus(trackingHistoryStatus);
 	}
 }

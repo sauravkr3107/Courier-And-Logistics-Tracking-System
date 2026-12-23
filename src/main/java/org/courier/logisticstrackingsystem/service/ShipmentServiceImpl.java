@@ -1,6 +1,7 @@
 package org.courier.logisticstrackingsystem.service;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -11,14 +12,8 @@ import org.courier.logisticstrackingsystem.entity.Shipment;
 import org.courier.logisticstrackingsystem.entity.ShipmentStatus;
 import org.courier.logisticstrackingsystem.entity.TrackingHistory;
 import org.courier.logisticstrackingsystem.entity.WareHouse;
-import org.courier.logisticstrackingsystem.exceptions.CustomerNotFoundException;
-import org.courier.logisticstrackingsystem.exceptions.DeliveryAgentNotFoundException;
 import org.courier.logisticstrackingsystem.exceptions.IdNotFoundException;
 import org.courier.logisticstrackingsystem.exceptions.NoRecordAvailableException;
-import org.courier.logisticstrackingsystem.exceptions.PackageEntityNotFoundException;
-import org.courier.logisticstrackingsystem.exceptions.PaymentNotFoundException;
-import org.courier.logisticstrackingsystem.exceptions.TrackingHistoryNotFoundException;
-import org.courier.logisticstrackingsystem.exceptions.WareHouseNotFoundException;
 import org.courier.logisticstrackingsystem.repository.CustomerRepository;
 import org.courier.logisticstrackingsystem.repository.DeliveryAgentRepository;
 import org.courier.logisticstrackingsystem.repository.ShipmentRepository;
@@ -33,8 +28,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@lombok.RequiredArgsConstructor
-@Transactional(readOnly = true)
+@Transactional
 public class ShipmentServiceImpl implements ShipmentService {
 	
 	@Autowired
@@ -50,74 +44,85 @@ public class ShipmentServiceImpl implements ShipmentService {
 	private WareHouseRepository wareHouseRepository;
 
 	@Override
-	@Transactional
 	public ResponseEntity<ResponseStructure<Shipment>> saveShipment(Shipment shipment) {
+		if (shipment.getTrackingNumber() == null || shipment.getTrackingNumber().isBlank()) {
+			return shipmentError(HttpStatus.BAD_REQUEST, "Tracking number is required");
+		}
+		if (shipment.getWeight() == null || shipment.getWeight() <= 0) {
+			return shipmentError(HttpStatus.BAD_REQUEST, "Weight must be greater than zero");
+		}
 		
 		if (shipment.getCustomer() == null || shipment.getCustomer().getCustomerId() == null) {
-			throw new CustomerNotFoundException("Customer is required");
+			return shipmentError(HttpStatus.BAD_REQUEST, "Customer ID is required");
 		}
 		
 		if (shipment.getWareHouse() == null || shipment.getWareHouse().getWareHouseId() == null) {
-			throw new WareHouseNotFoundException("WareHouse is required");
+			return shipmentError(HttpStatus.BAD_REQUEST, "Warehouse ID is required");
 		}
 		
 		if (shipment.getDeliveryAgent() == null || shipment.getDeliveryAgent().getDeliveryAgentId() == null) {
-			throw new DeliveryAgentNotFoundException("Delivery Agent is required");
+			return shipmentError(HttpStatus.BAD_REQUEST, "Delivery agent ID is required");
 		}
 		
 		if (shipment.getPackageEntity() == null) {
-			throw new PackageEntityNotFoundException("Package Entity is required");
+			return shipmentError(HttpStatus.BAD_REQUEST, "Package is required");
 		}
 		
 		if (shipment.getPayment() == null) {
-			throw new PaymentNotFoundException("Payment is required");
-		}
-		
-		if (shipment.getTrackingHistories() == null || shipment.getTrackingHistories().isEmpty()) {
-			throw new TrackingHistoryNotFoundException("Tracking History is required");
+			return shipmentError(HttpStatus.BAD_REQUEST, "Payment is required");
 		}
 		
 		if (shipmentRepository.existsByTrackingNumber(shipment.getTrackingNumber())) {
-			throw new RuntimeException("Tracking Number already exists");
+			return shipmentError(HttpStatus.CONFLICT, "Tracking number already exists");
 		}
 		
 		Optional<DeliveryAgent> agent = deliveryAgentRepository.findById(shipment.getDeliveryAgent().getDeliveryAgentId());
 		if (!agent.isPresent()) {
-			throw new RuntimeException("Delivery Agent not found");
+			return shipmentError(HttpStatus.NOT_FOUND, "Delivery agent not found");
 		}
 		
 		if (!Boolean.TRUE.equals(agent.get().getAvailablityStatus())) {
-		    throw new RuntimeException("Delivery Agent is unavailable");
+			return shipmentError(HttpStatus.CONFLICT, "Delivery agent is unavailable");
 		}
-		
-		agent.get().setAvailablityStatus(false);
-		
-		double totalPrice = calculatePrice(shipment.getWeight(), shipment.getPackageEntity().getFragile());
-		
-		shipment.getPayment().setAmount(totalPrice);
 		
 		Optional<Customer> customer = customerRepository.findById(shipment.getCustomer().getCustomerId());
 		
 		if (!customer.isPresent()) {
-			throw new RuntimeException("Customer not found");
+			return shipmentError(HttpStatus.NOT_FOUND, "Customer not found");
 		}
 		
 		Optional<WareHouse> wareHouse = wareHouseRepository.findById(shipment.getWareHouse().getWareHouseId());
 		
 		if (!wareHouse.isPresent()) {
-			throw new RuntimeException("WareHouse not found");
+			return shipmentError(HttpStatus.NOT_FOUND, "Warehouse not found");
 		}
 		
+		if (shipment.getTrackingHistories() == null || shipment.getTrackingHistories().isEmpty()) {
+			TrackingHistory history = new TrackingHistory();
+			history.setLocation(shipment.getSource());
+			history.setTrackingHistoryStatus(ShipmentStatus.SHIPMENT_CREATED);
+			shipment.setTrackingHistories(new ArrayList<>());
+			shipment.getTrackingHistories().add(history);
+		}
+		for (TrackingHistory history : shipment.getTrackingHistories()) {
+			if (history == null) {
+				return shipmentError(HttpStatus.BAD_REQUEST, "Tracking history cannot contain null entries");
+			}
+			history.setTrackingHistoryId(null);
+			history.setShipment(shipment);
+		}
+
+		shipment.setShipmentId(null);
+		shipment.getPayment().setPaymentId(null);
+		shipment.getPackageEntity().setPackageEntityId(null);
+		agent.get().setAvailablityStatus(false);
 		shipment.setCustomer(customer.get());
 		shipment.setWareHouse(wareHouse.get());
 		shipment.setDeliveryAgent(agent.get());
 		
+		shipment.getPayment().setAmount(calculatePrice(shipment.getWeight(), shipment.getPackageEntity().getFragile()));
 		shipment.getPayment().setShipment(shipment);
 		shipment.getPackageEntity().setShipment(shipment);
-		
-		for (TrackingHistory history : shipment.getTrackingHistories()) {
-			history.setShipment(shipment);
-		}
 		
 		Shipment savedShipment = shipmentRepository.save(shipment);
 		
@@ -128,6 +133,16 @@ public class ShipmentServiceImpl implements ShipmentService {
 		response.setData(savedShipment);
 		
 		return new ResponseEntity<>(response, HttpStatus.CREATED);
+	}
+
+	private ResponseEntity<ResponseStructure<Shipment>> shipmentError(HttpStatus status, String message) {
+		ResponseStructure<Shipment> response = new ResponseStructure<Shipment>();
+
+		response.setStatusCode(status.value());
+		response.setMessage(message);
+		response.setData(null);
+
+		return new ResponseEntity<>(response, status);
 	}
 
 	private double calculatePrice(Double weight, Boolean fragile) {
@@ -146,7 +161,7 @@ public class ShipmentServiceImpl implements ShipmentService {
 			price = 800 + ((weight - 10) * 40);
 		}
 		
-		if (fragile == true) {
+		if (Boolean.TRUE.equals(fragile)) {
 			price += 150;
 		}
 		

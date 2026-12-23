@@ -103,6 +103,6 @@ public class ShipmentController {
 	@GetMapping("/pageNumber/{pageNumber}/pageSize/{pageSize}/fieldName/{fieldName}")
 	public ResponseEntity<ResponseStructure<Page<Shipment>>> getShipmentByPaginationAndSorting(
 			@PathVariable Integer pageNumber, @PathVariable Integer pageSize, @PathVariable String fieldName) {
-		return getShipmentByPaginationAndSorting(pageNumber, pageSize, fieldName);
+		return shipmentService.getShipmentByPaginationAndSorting(pageNumber, pageSize, fieldName);
 	}
 }

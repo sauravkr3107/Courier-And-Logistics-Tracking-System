@@ -5,7 +5,7 @@ import java.util.Optional;
 
 import org.courier.logisticstrackingsystem.dto.ResponseStructure;
 import org.courier.logisticstrackingsystem.entity.TrackingHistory;
-import org.courier.logisticstrackingsystem.entity.TrackingHistoryStatus;
+import org.courier.logisticstrackingsystem.entity.ShipmentStatus;
 import org.courier.logisticstrackingsystem.exceptions.IdNotFoundException;
 import org.courier.logisticstrackingsystem.exceptions.NoRecordAvailableException;
 import org.courier.logisticstrackingsystem.exceptions.TrackingNumberNotFoundException;
@@ -63,7 +63,8 @@ public class TrackingHistoryServiceImpl implements TrackingHistoryService {
 	public ResponseEntity<ResponseStructure<TrackingHistory>> getTrackingHistoryByTrackingNumber(
 			String trackingNumber) {
 		
-		Optional<TrackingHistory> trackingHistory = trackingHistoryRepository.findByShipmentTrackingNumber(trackingNumber);
+		Optional<TrackingHistory> trackingHistory = trackingHistoryRepository
+				.findFirstByShipmentTrackingNumberOrderByTrackingHistoryIdDesc(trackingNumber);
 		
 		ResponseStructure<TrackingHistory> response = new ResponseStructure<TrackingHistory>();
 		
@@ -81,7 +82,7 @@ public class TrackingHistoryServiceImpl implements TrackingHistoryService {
 
 	@Override
 	public ResponseEntity<ResponseStructure<List<TrackingHistory>>> getTrackingHistoryByTrackingHistoryStatus(
-			TrackingHistoryStatus trackingHistoryStatus) {
+			ShipmentStatus trackingHistoryStatus) {
 		
 		List<TrackingHistory> trackingHistories = trackingHistoryRepository.findByTrackingHistoryStatus(trackingHistoryStatus);
 		
