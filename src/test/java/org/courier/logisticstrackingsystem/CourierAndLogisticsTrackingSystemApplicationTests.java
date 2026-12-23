@@ -112,8 +112,7 @@ class CourierAndLogisticsTrackingSystemApplicationTests {
 				 "trackingHistories":[{"trackingHistoryStatus":"SHIPMENT_CREATED"},{"trackingHistoryStatus":"PICKED_UP"}]}
 				""", 201);
 		assertEquals(400, shipment.path("payment").path("amount").asInt());
-		JsonNode paymentTime = shipment.path("payment").path("paymentDateTime");
-		assertTrue(paymentTime.isString());
+		assertTrue(shipment.path("payment").path("paymentDateTime").isNull());
 		api("PUT", "/shipment/shipmentId/1/shipmentStatus/IN_TRANSIT", null, 200);
 		api("POST", "/shipment/shipmentId/1/deliveryAgentId/1", null, 200);
 		api("POST", "/shipment/shipmentId/1/wareHouseId/1", null, 200);
@@ -126,7 +125,10 @@ class CourierAndLogisticsTrackingSystemApplicationTests {
 				"/trackingHistory/trackingHistoryStatus/SHIPMENT_CREATED");
 		assertEquals("PICKED_UP", api("GET", "/trackingHistory/trackingNumber/TRK1", null, 200)
 				.path("trackingHistoryStatus").asString());
-		api("PATCH", "/payment/paymentId/1/paymentStatus/SUCCESS", null, 200);
+		String successPath = "/payment/paymentId/1/paymentStatus/SUCCESS";
+		JsonNode paymentTime = api("PATCH", successPath, null, 200).path("paymentDateTime");
+		assertTrue(paymentTime.isString());
+		assertEquals(paymentTime, api("PATCH", successPath, null, 200).path("paymentDateTime"));
 		checkReads("/payment");
 		assertEquals(paymentTime, api("GET", "/payment/paymentId/1", null, 200).path("paymentDateTime"));
 
@@ -137,6 +139,17 @@ class CourierAndLogisticsTrackingSystemApplicationTests {
 		api("DELETE", "/customer/customerId/1", null, 409);
 		api("DELETE", "/shipment/shipmentId/1", null, 200);
 		api("GET", "/shipment/shipmentId/1", null, 404);
+		api("PATCH", "/deliveryAgent/deliveryAgentId/1", "{\"availablityStatus\":true}", 200);
+		JsonNode paidShipment = api("POST", "/shipment", """
+				{"trackingNumber":"TRK2","weight":1,"customer":{"customerId":1},
+				 "deliveryAgent":{"deliveryAgentId":1},"wareHouse":{"wareHouseId":1},
+				 "payment":{"paymentStatus":"SUCCESS"},"packageEntity":{"packageType":"PACKED"}}
+				""", 201);
+		JsonNode paid = paidShipment.path("payment");
+		assertTrue(paid.path("paymentDateTime").isString());
+		assertEquals(paid.path("paymentDateTime"), api("GET", "/payment/paymentId/" + paid.path("paymentId").asInt(),
+				null, 200).path("paymentDateTime"));
+		api("DELETE", "/shipment/shipmentId/" + paidShipment.path("shipmentId").asInt(), null, 200);
 		api("DELETE", "/customer/customerId/1", null, 200);
 		api("DELETE", "/deliveryAgent/deliveryAgentId/1", null, 200);
 		api("DELETE", "/wareHouse/wareHouseId/1", null, 200);

@@ -1,6 +1,8 @@
 package org.courier.logisticstrackingsystem.service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -8,6 +10,7 @@ import java.util.Optional;
 import org.courier.logisticstrackingsystem.dto.ResponseStructure;
 import org.courier.logisticstrackingsystem.entity.Customer;
 import org.courier.logisticstrackingsystem.entity.DeliveryAgent;
+import org.courier.logisticstrackingsystem.entity.PaymentStatus;
 import org.courier.logisticstrackingsystem.entity.Shipment;
 import org.courier.logisticstrackingsystem.entity.ShipmentStatus;
 import org.courier.logisticstrackingsystem.entity.TrackingHistory;
@@ -121,6 +124,8 @@ public class ShipmentServiceImpl implements ShipmentService {
 		shipment.setDeliveryAgent(agent.get());
 		
 		shipment.getPayment().setAmount(calculatePrice(shipment.getWeight(), shipment.getPackageEntity().getFragile()));
+		shipment.getPayment().setPaymentDateTime(shipment.getPayment().getPaymentStatus() == PaymentStatus.SUCCESS
+				? LocalDateTime.now().truncatedTo(ChronoUnit.MICROS) : null);
 		shipment.getPayment().setShipment(shipment);
 		shipment.getPackageEntity().setShipment(shipment);
 		

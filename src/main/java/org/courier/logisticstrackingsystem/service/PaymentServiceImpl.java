@@ -1,5 +1,7 @@
 package org.courier.logisticstrackingsystem.service;
 
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 
@@ -69,6 +71,9 @@ public class PaymentServiceImpl implements PaymentService {
 		
 		if (opt.isPresent()) {
 			Payment payment = opt.get();
+			if (paymentStatus == PaymentStatus.SUCCESS && payment.getPaymentDateTime() == null) {
+				payment.setPaymentDateTime(LocalDateTime.now().truncatedTo(ChronoUnit.MICROS));
+			}
 			payment.setPaymentStatus(paymentStatus);
 			
 			response.setStatusCode(HttpStatus.OK.value());
