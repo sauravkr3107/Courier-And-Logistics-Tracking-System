@@ -165,7 +165,11 @@ mvn spring-boot:run
 
 Alternatively, run the main Spring Boot application class from your IDE.
 
-Once the application starts, use Postman to test your configured REST API endpoints.
+### 6. Open Swagger UI
+
+Once the application starts, open [Swagger UI](http://localhost:8080/swagger-ui/index.html) to browse the APIs. Select an endpoint, click **Try it out**, enter the request details, and click **Execute**.
+
+The [OpenAPI JSON](http://localhost:8080/v3/api-docs) is also available for import into Postman. If you set `PORT`, replace `8080` in both links with that port.
 
 ## 🔗 REST API Endpoints
 
@@ -221,7 +225,6 @@ Through this project, I gained practical experience in:
 - Add pagination and sorting to listing APIs.
 - Implement centralized exception handling.
 - Add unit and integration tests.
-- Document APIs using Swagger/OpenAPI.
 - Containerize the application using Docker.
 
 ## 👨‍💻 Author
