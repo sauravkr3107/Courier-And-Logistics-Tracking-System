@@ -28,23 +28,24 @@ A REST API for running courier operations: booking shipments, pricing them, assi
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Client --> Controller --> Service --> Repository --> DB[(PostgreSQL)]
-    Service -. errors .-> Handler[GlobalExceptionHandler]
+```text
+Client  -->  Controller  -->  Service  -->  Repository  -->  PostgreSQL
+                                 |
+                              errors  -->  GlobalExceptionHandler
 ```
 
 ## Data Model
 
-```mermaid
-erDiagram
-    CUSTOMER ||--o{ SHIPMENT : places
-    WAREHOUSE ||--o{ SHIPMENT : handles
-    DELIVERY_AGENT ||--o{ SHIPMENT : delivers
-    SHIPMENT ||--|| PACKAGE : contains
-    SHIPMENT ||--|| PAYMENT : "paid by"
-    SHIPMENT ||--o{ TRACKING_HISTORY : records
+```text
+Customer        1 ---- *  Shipment
+Warehouse       1 ---- *  Shipment
+Delivery Agent  1 ---- *  Shipment
+Shipment        1 ---- 1  Package
+Shipment        1 ---- 1  Payment
+Shipment        1 ---- *  Tracking History
 ```
+
+`1` means one and `*` means many.
 
 ## Shipping Price
 
