@@ -3,12 +3,15 @@ package org.courier.logisticstrackingsystem.repository;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.courier.logisticstrackingsystem.entity.Shipment;
+import org.courier.logisticstrackingsystem.entity.ShipmentStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 public interface ShipmentRepository extends JpaRepository<Shipment, Integer>{
 
@@ -43,6 +46,13 @@ public interface ShipmentRepository extends JpaRepository<Shipment, Integer>{
 	boolean existsByWareHouseWareHouseId(Integer wareHouseId);
 
 	boolean existsByDeliveryAgentDeliveryAgentId(Integer deliveryAgentId);
+
+	@Query("""
+			select count(s) > 0 from Shipment s
+			where s.deliveryAgent.deliveryAgentId = :agentId and s.shipmentId <> :shipmentId
+			and (s.shipmentStatus is null or s.shipmentStatus not in :closedStatuses)
+			""")
+	boolean hasOtherActiveShipment(Integer agentId, Integer shipmentId, Set<ShipmentStatus> closedStatuses);
 
 	boolean existsByTrackingNumber(String trackingNumber);
 

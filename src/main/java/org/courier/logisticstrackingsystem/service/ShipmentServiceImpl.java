@@ -6,6 +6,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.courier.logisticstrackingsystem.dto.ResponseStructure;
 import org.courier.logisticstrackingsystem.entity.Customer;
@@ -33,6 +34,20 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 public class ShipmentServiceImpl implements ShipmentService {
+	private static final Set<ShipmentStatus> CLOSED_STATUSES = Set.of(ShipmentStatus.DELIVERED,
+			ShipmentStatus.CANCELLED, ShipmentStatus.RETURNED, ShipmentStatus.RETURNED_TO_SENDER);
+
+	private boolean isActive(ShipmentStatus status) {
+		return status == null || !CLOSED_STATUSES.contains(status);
+	}
+
+	private void releaseAgent(Shipment shipment) {
+		DeliveryAgent agent = shipment.getDeliveryAgent();
+		if (agent != null && isActive(shipment.getShipmentStatus()) && !shipmentRepository.hasOtherActiveShipment(
+				agent.getDeliveryAgentId(), shipment.getShipmentId(), CLOSED_STATUSES)) {
+			agent.setAvailablityStatus(true);
+		}
+	}
 	
 	@Autowired
 	private CustomerRepository customerRepository;
@@ -118,7 +133,9 @@ public class ShipmentServiceImpl implements ShipmentService {
 		shipment.setShipmentId(null);
 		shipment.getPayment().setPaymentId(null);
 		shipment.getPackageEntity().setPackageEntityId(null);
-		agent.get().setAvailablityStatus(false);
+		if (isActive(shipment.getShipmentStatus())) {
+			agent.get().setAvailablityStatus(false);
+		}
 		shipment.setCustomer(customer.get());
 		shipment.setWareHouse(wareHouse.get());
 		shipment.setDeliveryAgent(agent.get());
@@ -239,6 +256,15 @@ public class ShipmentServiceImpl implements ShipmentService {
 		
 		if (opt.isPresent()) {
 			Shipment shipment = opt.get();
+			if (!isActive(shipmentStatus)) {
+				releaseAgent(shipment);
+			} else if (!isActive(shipment.getShipmentStatus())) {
+				DeliveryAgent agent = shipment.getDeliveryAgent();
+				if (agent == null || !Boolean.TRUE.equals(agent.getAvailablityStatus())) {
+					return shipmentError(HttpStatus.CONFLICT, "Delivery agent is unavailable");
+				}
+				agent.setAvailablityStatus(false);
+			}
 			shipment.setShipmentStatus(shipmentStatus);
 			
 			response.setStatusCode(HttpStatus.OK.value());
@@ -267,6 +293,13 @@ public class ShipmentServiceImpl implements ShipmentService {
 		if (optShipment.isPresent()) {
 			Shipment shipment = optShipment.get();
 			
+			if (isActive(shipment.getShipmentStatus()) && !optAgent.get().equals(shipment.getDeliveryAgent())) {
+				if (!Boolean.TRUE.equals(optAgent.get().getAvailablityStatus())) {
+					return shipmentError(HttpStatus.CONFLICT, "Delivery agent is unavailable");
+				}
+				releaseAgent(shipment);
+				optAgent.get().setAvailablityStatus(false);
+			}
 			shipment.setDeliveryAgent(optAgent.get());
 			
 			response.setStatusCode(HttpStatus.OK.value());
@@ -316,6 +349,7 @@ public class ShipmentServiceImpl implements ShipmentService {
 		ResponseStructure<String> response = new ResponseStructure<String>();
 		
 		if (shipment.isPresent()) {
+			releaseAgent(shipment.get());
 			shipmentRepository.delete(shipment.get());
 			
 			response.setStatusCode(HttpStatus.OK.value());

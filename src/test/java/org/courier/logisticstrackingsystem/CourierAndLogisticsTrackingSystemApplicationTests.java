@@ -139,7 +139,7 @@ class CourierAndLogisticsTrackingSystemApplicationTests {
 		api("DELETE", "/customer/customerId/1", null, 409);
 		api("DELETE", "/shipment/shipmentId/1", null, 200);
 		api("GET", "/shipment/shipmentId/1", null, 404);
-		api("PATCH", "/deliveryAgent/deliveryAgentId/1", "{\"availablityStatus\":true}", 200);
+		assertTrue(api("GET", "/deliveryAgent/deliveryAgentId/1", null, 200).path("availablityStatus").asBoolean());
 		JsonNode paidShipment = api("POST", "/shipment", """
 				{"trackingNumber":"TRK2","weight":1,"customer":{"customerId":1},
 				 "deliveryAgent":{"deliveryAgentId":1},"wareHouse":{"wareHouseId":1},
@@ -149,7 +149,10 @@ class CourierAndLogisticsTrackingSystemApplicationTests {
 		assertTrue(paid.path("paymentDateTime").isString());
 		assertEquals(paid.path("paymentDateTime"), api("GET", "/payment/paymentId/" + paid.path("paymentId").asInt(),
 				null, 200).path("paymentDateTime"));
-		api("DELETE", "/shipment/shipmentId/" + paidShipment.path("shipmentId").asInt(), null, 200);
+		String paidPath = "/shipment/shipmentId/" + paidShipment.path("shipmentId").asInt();
+		api("PUT", paidPath + "/shipmentStatus/DELIVERED", null, 200);
+		assertTrue(api("GET", "/deliveryAgent/deliveryAgentId/1", null, 200).path("availablityStatus").asBoolean());
+		api("DELETE", paidPath, null, 200);
 		api("DELETE", "/customer/customerId/1", null, 200);
 		api("DELETE", "/deliveryAgent/deliveryAgentId/1", null, 200);
 		api("DELETE", "/wareHouse/wareHouseId/1", null, 200);
