@@ -1,242 +1,217 @@
-# 🚚 Courier and Logistics Tracking System
+# Courier and Logistics Tracking System
 
-A **Courier and Logistics Tracking System** developed using Java and Spring Boot to manage shipments, customers, delivery agents, warehouses, packages, payments, and shipment tracking history. The application provides RESTful APIs for managing courier operations, tracking shipment progress, and enforcing logistics business rules.
+A REST API for running courier operations: booking shipments, pricing them, assigning delivery agents and warehouses, and tracking them by tracking number.
 
-## 🚀 Technologies Used
+![Java](https://img.shields.io/badge/Java-25-orange) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-database-4169E1) ![Swagger](https://img.shields.io/badge/OpenAPI-Swagger%20UI-85EA2D)
 
-- **Java** – Core programming language
-- **Spring Boot** – Backend application development
-- **Spring Data JPA** – Database access and repository management
-- **Hibernate** – Object-Relational Mapping (ORM)
-- **PostgreSQL** – Relational database management system
-- **REST APIs** – Communication between clients and the backend
-- **Maven** – Dependency management and build automation
-- **Postman** – API testing
+**[Try the live demo (Swagger UI)](https://courier-api-production-ebd8d3b3.up.railway.app/swagger-ui/index.html)** · 50 REST endpoints · 7 related entities
 
-## ✨ Key Features
+## Highlights
 
-### 👥 Customer Management
+- **Automatic pricing:** shipping cost is calculated on the server from weight, with a surcharge for fragile items.
+- **One-request booking:** creating a shipment also saves its package, payment and first tracking entry in one transaction.
+- **Operational rules:** unique tracking numbers, and only available agents can be booked.
+- **Query performance:** database indexes, JPA entity graphs, batch fetching and response compression.
+- **Consistent errors:** clear 400, 404 and 409 responses in one JSON structure.
 
-- Create and manage customer records.
-- Maintain customer information associated with shipments.
-- Retrieve customer details through REST APIs.
+## Tech Stack
 
-### 📦 Package Management
+| Area | Technology |
+|---|---|
+| Language | Java 25 |
+| Framework | Spring Boot 4.1 (Web MVC) |
+| Persistence | Spring Data JPA, Hibernate |
+| Database | PostgreSQL |
+| API docs | springdoc-openapi (Swagger UI) |
+| Build | Maven, Lombok |
+| Deployment | Railway |
 
-- Manage package details, including weight and dimensions.
-- Support different package types.
-- Identify fragile packages.
-- Apply additional charges for fragile items.
+## Architecture
 
-### 🚚 Shipment Management
-
-- Create and manage shipments.
-- Associate shipments with customers, warehouses, delivery agents, packages, and payment records.
-- Generate and maintain unique tracking numbers.
-- Retrieve shipment details using shipment IDs or tracking numbers.
-- Manage shipment status throughout the delivery process.
-
-### 📍 Shipment Tracking
-
-- Maintain tracking history for shipments.
-- Record shipment status updates and remarks.
-- Track shipment progress through different delivery stages.
-- Retrieve shipment tracking information using a tracking number.
-
-### 🏢 Warehouse Management
-
-- Manage warehouse information.
-- Associate shipments with their relevant warehouses.
-- Maintain warehouse capacity information.
-
-### 🧑‍✈️ Delivery Agent Management
-
-- Manage delivery agent details.
-- Assign delivery agents to shipments.
-- Prevent shipment assignment when an agent is unavailable.
-
-### 💳 Payment Management
-
-- Maintain payment information associated with shipments.
-- Associate payment records with the relevant shipment.
-- Support payment status tracking according to the implemented business rules.
-
-### ⚙️ Business Logic and Validation
-
-- Ensure tracking numbers are unique.
-- Calculate shipment charges based on package weight.
-- Apply additional charges for fragile packages.
-- Prevent assignment of unavailable delivery agents.
-- Maintain relationships between shipments and their associated entities.
-- Validate incoming data before saving records.
-
-## 🏗️ Project Architecture
-
-The application follows a layered architecture to separate API handling, business logic, database access, and entity management.
-
-```text
-Courier and Logistics Tracking System
-│
-├── Controller Layer
-│   └── Handles REST API requests and responses
-│
-├── Service Layer
-│   └── Implements business logic and validations
-│
-├── Repository Layer
-│   └── Performs database operations using Spring Data JPA
-│
-├── Entity Layer
-│   ├── Customer
-│   ├── Shipment
-│   ├── PackageEntity
-│   ├── DeliveryAgent
-│   ├── WareHouse
-│   ├── Payment
-│   └── TrackingHistory
-│
-└── Database
-    └── PostgreSQL
+```mermaid
+flowchart LR
+    Client --> Controller --> Service --> Repository --> DB[(PostgreSQL)]
+    Service -. errors .-> Handler[GlobalExceptionHandler]
 ```
 
-## 🔄 How the Application Works
+## Data Model
 
-1. A customer and package are registered in the system.
-2. A shipment is created and associated with the required customer, warehouse, package, payment, and delivery information.
-3. The application validates shipment details and generates or stores a unique tracking number.
-4. Shipping charges are calculated based on package weight, with additional charges for fragile packages.
-5. An available delivery agent is assigned to the shipment.
-6. Shipment status updates are recorded in the tracking history.
-7. Clients can retrieve shipment information and track delivery progress through REST APIs.
+```mermaid
+erDiagram
+    CUSTOMER ||--o{ SHIPMENT : places
+    WAREHOUSE ||--o{ SHIPMENT : handles
+    DELIVERY_AGENT ||--o{ SHIPMENT : delivers
+    SHIPMENT ||--|| PACKAGE : contains
+    SHIPMENT ||--|| PAYMENT : "paid by"
+    SHIPMENT ||--o{ TRACKING_HISTORY : records
+```
 
-## 🛠️ Prerequisites
+## Shipping Price
 
-Install the following tools before running the project:
+| Weight (kg) | Price |
+|---|---|
+| Up to 1 | 100 |
+| Over 1, up to 5 | 250 |
+| Over 5, up to 10 | 500 |
+| Over 10 | 800 + 40 per kg above 10 |
+| Fragile package | + 150 |
 
-- Java Development Kit (JDK)
-- Maven
-- PostgreSQL
-- Eclipse, IntelliJ IDEA, or another Java IDE
-- Postman for API testing
+## API Reference
 
-## ⚙️ Installation and Setup
+<details>
+<summary><b>Shipments</b> (14 endpoints)</summary>
 
-### 1. Clone the Repository
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/shipment` | Create a shipment |
+| GET | `/shipment` | List all |
+| GET | `/shipment/shipmentId/{shipmentId}` | Find by ID |
+| GET | `/shipment/trackingNumber/{trackingNumber}` | Find by tracking number |
+| PUT | `/shipment/shipmentId/{shipmentId}/shipmentStatus/{shipmentStatus}` | Update status |
+| POST | `/shipment/shipmentId/{shipmentId}/deliveryAgentId/{deliveryAgentId}` | Assign a delivery agent |
+| POST | `/shipment/shipmentId/{shipmentId}/wareHouseId/{wareHouseId}` | Assign a warehouse |
+| DELETE | `/shipment/shipmentId/{shipmentId}` | Delete |
+| GET | `/shipment/customerId/{customerId}` | Filter by customer |
+| GET | `/shipment/wareHouseId/{wareHouseId}` | Filter by warehouse |
+| GET | `/shipment/deliveryAgentId/{deliveryAgentId}` | Filter by agent |
+| GET | `/shipment/source/{source}/destination/{destination}` | Filter by route |
+| GET | `/shipment/deliveryDate?deliveryDate=YYYY-MM-DD` | Filter by delivery date |
+| GET | `/shipment/pageNumber/{pageNumber}/pageSize/{pageSize}/fieldName/{fieldName}` | Paginate and sort |
+
+</details>
+
+<details>
+<summary><b>Customers</b> (8 endpoints)</summary>
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/customer` | Create |
+| GET | `/customer` | List all |
+| GET | `/customer/customerId/{customerId}` | Find by ID |
+| GET | `/customer/email/{email}` | Find by email |
+| GET | `/customer/contact/{customerPhone}` | Find by phone |
+| PATCH | `/customer/customerId/{customerId}` | Partial update |
+| DELETE | `/customer/customerId/{customerId}` | Delete |
+| GET | `/customer/page/{pageNumber}/{pageSize}/{fieldName}` | Paginate and sort |
+
+</details>
+
+<details>
+<summary><b>Delivery agents</b> (9 endpoints)</summary>
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/deliveryAgent` | Create |
+| GET | `/deliveryAgent` | List all |
+| GET | `/deliveryAgent/deliveryAgentId/{deliveryAgentId}` | Find by ID |
+| GET | `/deliveryAgent/vehicleNumber/{vehicleNumber}` | Find by vehicle number |
+| GET | `/deliveryAgent/deliveryContact/{deliveryAgentPhone}` | Find by phone |
+| GET | `/deliveryAgent/rating/{rating}` | Find ratings above a value |
+| PATCH | `/deliveryAgent/deliveryAgentId/{deliveryAgentId}` | Partial update |
+| PATCH | `/deliveryAgent/deliveryAgentId/{deliveryAgentId}/availability` | Toggle availability |
+| DELETE | `/deliveryAgent/deliveryAgentId/{deliveryAgentId}` | Delete |
+
+</details>
+
+<details>
+<summary><b>Warehouses</b> (8 endpoints)</summary>
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/wareHouse` | Create |
+| GET | `/wareHouse` | List all |
+| GET | `/wareHouse/wareHouseId/{wareHouseId}` | Find by ID |
+| GET | `/wareHouse/location/{location}` | Find by location |
+| GET | `/wareHouse/capacity/{capacity}` | Find by capacity |
+| GET | `/wareHouse/capacityGreaterThan/{value}` | Find capacity above a value |
+| PUT | `/wareHouse` | Update |
+| DELETE | `/wareHouse/wareHouseId/{wareHouseId}` | Delete |
+
+</details>
+
+<details>
+<summary><b>Payments</b> (4 endpoints)</summary>
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/payment` | List all |
+| GET | `/payment/paymentId/{paymentId}` | Find by ID |
+| PATCH | `/payment/paymentId/{paymentId}/paymentStatus/{paymentStatus}` | Update status |
+| DELETE | `/payment/paymentId/{paymentId}` | Delete a payment not linked to a shipment |
+
+</details>
+
+<details>
+<summary><b>Packages</b> (3 endpoints)</summary>
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/packageEntity` | List all |
+| GET | `/packageEntity/packageEntityId/{packageEntityId}` | Find by ID |
+| GET | `/packageEntity/packageType/{type}` | Filter by type |
+
+</details>
+
+<details>
+<summary><b>Tracking history</b> (4 endpoints)</summary>
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/trackingHistory` | List all |
+| GET | `/trackingHistory/trackingHistoryId/{trackingHistoryId}` | Find by ID |
+| GET | `/trackingHistory/trackingNumber/{trackingNumber}` | Find by tracking number |
+| GET | `/trackingHistory/trackingHistoryStatus/{trackingHistoryStatus}` | Filter by status |
+
+</details>
+
+## Quick Try
+
+Create a customer, a warehouse and an available delivery agent, then book a shipment with `POST /shipment` using their IDs:
+
+```json
+{"trackingNumber": "TRK1001", "source": "Bengaluru", "destination": "Patna", "weight": 4,
+  "customer": {"customerId": 1}, "wareHouse": {"wareHouseId": 1}, "deliveryAgent": {"deliveryAgentId": 1},
+  "packageEntity": {"fragile": true}, "payment": {"paymentMethod": "UPI", "paymentStatus": "PENDING"}}
+```
+
+The calculated payment amount here is 400 (250 + 150). The demo database is shared, so use a new tracking number.
+
+## Run Locally
+
+**Requirements:** JDK 25 and PostgreSQL. The Maven wrapper is included.
 
 ```bash
-git clone <your-github-repository-url>
+git clone https://github.com/sauravkr3107/Courier-And-Logistics-Tracking-System.git
+cd Courier-And-Logistics-Tracking-System
+
+# create an empty PostgreSQL database first, then:
+export DB_URL=jdbc:postgresql://localhost:5432/courier_db
+export DB_USERNAME=your_username
+export DB_PASSWORD=your_password
+
+./mvnw spring-boot:run
 ```
 
-### 2. Navigate to the Project Directory
+On Windows PowerShell, set variables as `$env:DB_URL="..."` and run `.\mvnw.cmd spring-boot:run`.
+
+Then open http://localhost:8080/swagger-ui/index.html. Set `PORT` to use a different port.
+
+## Tests
 
 ```bash
-cd Courier-and-Logistics-Tracking-System
+./mvnw test
 ```
 
-### 3. Create the PostgreSQL Database
+Includes tests for the courier lifecycle and Swagger documentation.
 
-```sql
-CREATE DATABASE courier_logistics;
-```
+## Planned Improvements
 
-### 4. Configure Database Properties
+- Add a tracking history entry on every status change
+- Check agent availability on reassignment and release agents after delivery
+- Authentication with Spring Security
+- More unit tests
 
-Update `src/main/resources/application.properties`:
+## Author
 
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/courier_logistics
-spring.datasource.username=${DB_USERNAME}
-spring.datasource.password=${DB_PASSWORD}
-
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.show-sql=true
-spring.jpa.properties.hibernate.format_sql=true
-```
-
-Set the `DB_USERNAME` and `DB_PASSWORD` environment variables before running the application. Do not commit database credentials to GitHub.
-
-**Note:** The `ddl-auto=update` setting is intended for development. Database migration tools are preferable for production environments.
-
-### 5. Run the Application
-
-```bash
-mvn spring-boot:run
-```
-
-Alternatively, run the main Spring Boot application class from your IDE.
-
-### 6. Open Swagger UI
-
-Once the application starts, open [Swagger UI](http://localhost:8080/swagger-ui/index.html) to browse the APIs. Select an endpoint, click **Try it out**, enter the request details, and click **Execute**.
-
-The [OpenAPI JSON](http://localhost:8080/v3/api-docs) is also available for import into Postman. If you set `PORT`, replace `8080` in both links with that port.
-
-## 🔗 REST API Endpoints
-
-The following endpoints are illustrative. Update the paths and HTTP methods to match your actual controller mappings.
-
-| HTTP Method | Example Endpoint                           | Purpose                   |
-| ----------- | ------------------------------------------ | ------------------------- |
-| POST        | `/api/customers`                           | Create a customer         |
-| GET         | `/api/customers/{id}`                      | Retrieve customer details |
-| POST        | `/api/packages`                            | Register a package        |
-| GET         | `/api/packages/{id}`                       | Retrieve package details  |
-| POST        | `/api/warehouses`                          | Register a warehouse      |
-| POST        | `/api/delivery-agents`                     | Register a delivery agent |
-| POST        | `/api/shipments`                           | Create a shipment         |
-| GET         | `/api/shipments/{id}`                      | Retrieve shipment details |
-| GET         | `/api/shipments/tracking/{trackingNumber}` | Track a shipment          |
-| PUT         | `/api/shipments/{id}/status`               | Update shipment status    |
-| GET         | `/api/shipments/{id}/tracking-history`     | Retrieve tracking history |
-
-## 🧪 Testing
-
-Use Postman to test the application's REST APIs and business rules.
-
-Important test scenarios include:
-
-- Creating a shipment with valid associated entities.
-- Rejecting duplicate tracking numbers.
-- Calculating shipping charges based on package weight.
-- Applying additional charges for fragile packages.
-- Preventing assignment to unavailable delivery agents.
-- Updating shipment status and recording tracking history.
-- Retrieving shipment details using a tracking number.
-- Validating missing or invalid request data.
-
-## 🎯 Learning Outcomes
-
-Through this project, I gained practical experience in:
-
-- Building RESTful web services with Spring Boot.
-- Implementing layered architecture in Java applications.
-- Mapping entity relationships using JPA and Hibernate.
-- Integrating PostgreSQL with Spring Boot.
-- Implementing shipment pricing and logistics business rules.
-- Managing shipment status and tracking history.
-- Using Spring Data JPA repositories for database operations.
-- Testing and validating REST APIs using Postman.
-
-## 🔮 Future Enhancements
-
-- Implement authentication and role-based access control using Spring Security.
-- Add real-time shipment tracking and delivery notifications.
-- Integrate Google Maps or another mapping service for delivery routes.
-- Add pagination and sorting to listing APIs.
-- Implement centralized exception handling.
-- Add unit and integration tests.
-- Containerize the application using Docker.
-
-## 👨‍💻 Author
-
-**Saurav Kumar**
-
-Java Backend Developer | Spring Boot | REST APIs | PostgreSQL
-
-GitHub: https://github.com/sauravkr3107
-
-LinkedIn: https://www.linkedin.com/in/saurav-kumar-796163237
-
----
-
-⭐ If you find this project useful, consider giving the repository a star.
+**Saurav Kumar** · Java Developer
+[GitHub](https://github.com/sauravkr3107) · [LinkedIn](https://www.linkedin.com/in/saurav-kumar-796163237) · [LeetCode](https://leetcode.com/u/sauravkumar3107/)
